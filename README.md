@@ -42,7 +42,7 @@ flowchart LR
 - **Grounded generation**: the model sees numbered blocks, must cite them as `[n]`, and must abstain when the context does not answer. Citations are mapped back to `path:start-end`.
 - **Providers behind small interfaces**: `Embedder` (Voyage `voyage-code-3` or an offline hashing embedder) and `LLM` (Claude or an extractive baseline), so tests and CI run with no API keys.
 
-More detail in [docs/architecture.md](docs/architecture.md) and the decision records in [docs/adr](docs/adr).
+More detail in [docs/architecture.md](docs/architecture.md), the decision records in [docs/adr](docs/adr), and the goals, requirements and v1.0 targets in [docs/vision.md](docs/vision.md).
 
 ## Quick start
 
@@ -128,6 +128,8 @@ tests/           unit and end-to-end tests with a fixture repository
 - [ ] Incremental indexing by git diff
 - [ ] Eval dataset over a real SpecKit project
 - [ ] Hosted demo
+
+The full phased roadmap and v1.0 target metrics are in [docs/vision.md](docs/vision.md).
 
 ## Contributing
 
