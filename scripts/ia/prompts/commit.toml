@@ -1,0 +1,15 @@
+description = "Mensagem de commit para o que está no stage"
+prompt = """
+Escreva a mensagem de commit para as mudanças abaixo, do repositório repoask (RAG para repositórios de código em Python).
+
+Últimos assuntos do repositório:
+!{git log --format=%s -10}
+
+Arquivos no stage:
+!{git diff --cached --stat}
+
+Diff no stage (pode estar cortado):
+!{git diff --cached | head -c 15000}
+
+Regras: Conventional Commits em inglês, "<tipo>(<escopo>): <descrição>", até 72 caracteres, sem ponto final. Tipos: feat, fix, docs, test, refactor, perf, build, ci, chore, revert. Escopos: ingest, retrieval, generation, evals, api, cli, mcp (omita se nenhum servir). Corpo só se houver BREAKING CHANGE. Se o stage estiver vazio, responda só "STAGE VAZIO". Responda só com a mensagem. Não edite arquivos.
+"""

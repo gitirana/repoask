@@ -1,0 +1,21 @@
+description = "Título e descrição do PR da branch atual"
+prompt = """
+Escreva o título e a descrição do PR da branch atual do repoask contra {{args}}.
+
+Modelo:
+@{.github/pull_request_template.md}
+
+Commits da branch:
+!{git log --oneline {{args}}..HEAD}
+
+Arquivos alterados:
+!{git diff --stat {{args}}...HEAD}
+
+Eval antes:
+!{cat .ai/evals/antes.json.cmd .ai/evals/antes.json 2>/dev/null || echo "sem eval antes"}
+
+Eval depois:
+!{cat .ai/evals/depois.json.cmd .ai/evals/depois.json 2>/dev/null || echo "sem eval depois"}
+
+Formato: primeira linha com o título em Conventional Commits, em inglês, até 72 caracteres. Depois uma linha em branco e a descrição em inglês preenchendo o modelo, em até 30 linhas. Se houver eval antes e depois, inclua uma tabela curta com hit@5, recall@5 e mrr@5 por modo (e as métricas de resposta, se existirem). Marque no checklist só o que os commits e arquivos comprovam. Nunca invente números. Responda só com o texto. Não edite arquivos.
+"""
