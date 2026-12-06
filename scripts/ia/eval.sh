@@ -3,6 +3,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/../.."
 rotulo="${1:?uso: eval.sh <rotulo> [dataset] [opções do repoask eval]}"
+[[ "$rotulo" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "rotulo inválido: use só letras, números, - e _" >&2; exit 2; }
 dataset="${2:-evals/self.jsonl}"
 shift $(( $# >= 2 ? 2 : 1 ))
 opcoes=("$@")
