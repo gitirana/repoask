@@ -1,0 +1,8 @@
+{"question": "What is the tax rate applied to invoices?", "expected_paths": ["src/billing/invoice.py"], "must_include": ["12"]}
+{"question": "What is the maximum discount percentage allowed?", "expected_paths": ["src/billing/invoice.py"], "must_include": ["50"]}
+{"question": "How long does a session last without activity?", "expected_paths": ["src/auth/session.py", "specs/001-auth/spec.md"], "must_include": ["30"]}
+{"question": "Which algorithm is used to hash passwords?", "expected_paths": ["specs/001-auth/spec.md"], "must_include": ["argon2"]}
+{"question": "Which port does the API listen on?", "expected_paths": ["README.md"], "must_include": ["8080"]}
+{"question": "How do I start the development server?", "expected_paths": ["README.md"], "must_include": ["make dev"]}
+{"question": "Is social login supported?", "expected_paths": ["specs/001-auth/spec.md"]}
+{"question": "Which payment provider processes refunds?", "answerable": false}

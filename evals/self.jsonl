@@ -1,0 +1,12 @@
+{"question": "How are retrieval results from BM25 and embeddings combined?", "expected_paths": ["src/repoask/retrieve.py"]}
+{"question": "How does the markdown chunker avoid treating comments inside code fences as headings?", "expected_paths": ["src/repoask/ingest.py"]}
+{"question": "Which directories are skipped when indexing a repository?", "expected_paths": ["src/repoask/ingest.py"]}
+{"question": "How is faithfulness of an answer judged?", "expected_paths": ["src/repoask/evals.py"]}
+{"question": "Which HTTP status codes are retried when calling external APIs?", "expected_paths": ["src/repoask/http.py"]}
+{"question": "What does the system prompt say to do when the answer is not in the context?", "expected_paths": ["src/repoask/generate.py"]}
+{"question": "Which embedding model is used by default for Voyage?", "expected_paths": ["src/repoask/embeddings.py"]}
+{"question": "Where are the index vectors and chunks saved on disk?", "expected_paths": ["src/repoask/index.py"]}
+{"question": "What endpoints does the HTTP API expose?", "expected_paths": ["src/repoask/api.py"]}
+{"question": "How is the mean reciprocal rank computed?", "expected_paths": ["src/repoask/evals.py"]}
+{"question": "How are camelCase identifiers split into tokens?", "expected_paths": ["src/repoask/text.py"]}
+{"question": "What is the default size of a code chunk and its overlap?", "expected_paths": ["src/repoask/ingest.py"]}
