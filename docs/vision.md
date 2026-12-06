@@ -1,6 +1,6 @@
 # repoask: vision and requirements
 
-This document records why repoask exists, what it must do, and where it is going. Current session state lives in `CONTEXT.md`; this file holds the *why* and the *destination*.
+This document records why repoask exists, what it must do, and where it is going. Current session state lives in a local, untracked `CONTEXT.md`; this file holds the *why* and the *destination*.
 
 ## 1. Summary
 
@@ -27,7 +27,7 @@ A coding agent that receives the whole repository as context spends many tokens 
 
 ### 3.1 Features
 
-- **Ingestion:** walks the repository, skips folders such as `node_modules`, `.git`, `build` and `.venv`, and reads Markdown and code in more than 20 extensions.
+- **Ingestion:** walks the repository, skips folders such as `node_modules`, `.git`, `build` and `.venv`, and reads Markdown (3 extensions) and code or config files (20 extensions).
 - **Line-preserving chunking:**
   - Markdown is split by heading, ignoring `#` inside code fences.
   - Code is split into overlapping line windows (60 lines, 10 of overlap).
@@ -50,7 +50,7 @@ A coding agent that receives the whole repository as context spends many tokens 
 - 24 tests passing, with no network and no API keys.
 - `ruff` (lint and format) and `mypy --strict` clean. No comments in code, by project convention.
 - **CI on GitHub Actions:**
-  - lint and type check;
+  - lint and type check (Python 3.12);
   - tests on Python 3.11, 3.12 and 3.13 with at least 80% coverage;
   - an eval gate that fails if hit@5 drops below 0.8;
   - Docker build.
@@ -121,7 +121,7 @@ A **context engine for repositories**, used by people (CLI, web) and by coding a
 - **Evaluation datasets:**
   - `self.jsonl`, about repoask itself;
   - a dataset of 25 to 40 questions about a real SpecKit project (buffd), mixing spec and code, including unanswerable questions;
-  - `sample_repo.jsonl`, the test fixture.
+  - `sample_repo.jsonl`, over the fixture repository in `tests/fixtures/sample_repo/`.
 
 ### 5.3 v1.0 target metrics
 
@@ -135,7 +135,7 @@ Targets with Voyage + reranker + Claude, to be confirmed after the first real be
 | Citation precision | ≥ 0.90 |
 | Correct abstention on unanswerable questions | ≥ 0.90 |
 | Faithfulness (LLM judge, normalized) | ≥ 0.85 |
-| p50 latency | ≤ 3 s |
+| p50 latency (medium repository, up to ~20k chunks) | ≤ 3 s |
 | Average cost per question | published in the README |
 
 ## 6. How quality is measured
