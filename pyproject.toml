@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Tauã Gitirana" }]
 dependencies = [
-  "numpy>=1.26",
+  "numpy>=2.4.6",
 ]
 
 [project.optional-dependencies]
