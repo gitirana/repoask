@@ -1,0 +1,12 @@
+.git
+.venv
+.repoask
+__pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+tests
+evals
+docs
+CONTEXT.md
+.env
