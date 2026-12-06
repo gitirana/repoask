@@ -32,6 +32,6 @@ Na `pequena`, diga arquivos, o que mudar e o critério de pronto em até 3 linha
 - Texto: leia a saída em `.ai/texto/` e corte o que o diff não comprova.
 - `pequena`: `git diff` só com o pedido, depois o `verificador`.
 - `revisar`: filtre `.ai/revisao/revisao.md`; corrija só o procedente.
-- `git status`: o Antigravity roda sem pedir permissão. Desfaça qualquer arquivo que ele tenha mexido.
+- `git status`: desfaça qualquer arquivo que um executor externo tenha mexido sem a tarefa pedir.
 
 Responda com uma linha dizendo a quem delegou (e se houve fallback), seguida do resultado conferido. Veja `gotchas.md` antes de delegar.

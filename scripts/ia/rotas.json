@@ -148,9 +148,8 @@
         "agy",
         "--add-dir",
         ".",
-        "--dangerously-skip-permissions",
         "--print-timeout",
-        "20m",
+        "5m",
         "-p"
       ],
       "stdin": false

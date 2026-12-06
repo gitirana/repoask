@@ -38,7 +38,7 @@ O Opus decide e escreve o código. Delegue só o que couber numa instrução fec
 
 ## Economia de contexto
 
-- Nunca rode `make check`, `pytest` ou `repoask eval` na conversa: use o `verificador` e `scripts/ia/eval.sh`.
+- Nunca rode `make check`, `pytest` ou `repoask eval` na conversa nem abra `.ai/logs/`: use o `verificador` e `scripts/ia/eval.sh`.
 - Busca no código vai para o `explorador`; leia direto só o arquivo que vai editar. Arquivos grandes, por seção.
-- Nunca leia `.repoask/`, `.ai/logs/`, `*.npy`, `chunks.jsonl` nem `tests/fixtures/` inteiros.
+- Nunca leia `.repoask/`, `*.npy`, `chunks.jsonl` nem `tests/fixtures/` inteiros.
 - Edit em vez de reescrever arquivos. `/clear` entre fases.

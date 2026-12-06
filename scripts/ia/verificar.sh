@@ -12,7 +12,7 @@ rodar() {
     lint) ruff check . && ruff format --check . ;;
     typecheck) mypy src ;;
     test) pytest -q --cov=repoask --cov-report=term-missing ;;
-    eval) repoask index . --out .repoask && repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.8 ;;
+    eval) bash scripts/ia/indexar.sh && repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.8 ;;
     *) echo "etapa desconhecida: $1"; return 2 ;;
   esac
 }

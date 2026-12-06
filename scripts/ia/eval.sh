@@ -10,7 +10,7 @@ opcoes=("$@")
 
 mkdir -p .ai/evals
 saida=".ai/evals/$rotulo.json"
-repoask index . --out .repoask >/dev/null 2>".ai/evals/$rotulo.err" || { cat ".ai/evals/$rotulo.err"; exit 1; }
+bash scripts/ia/indexar.sh >/dev/null 2>".ai/evals/$rotulo.err" || { cat ".ai/evals/$rotulo.err"; exit 1; }
 repoask eval "$dataset" --index .repoask "${opcoes[@]}" >"$saida" 2>>".ai/evals/$rotulo.err" || { tail -n 20 ".ai/evals/$rotulo.err"; exit 1; }
 printf '%s %s\n' "$dataset" "${opcoes[*]}" >"$saida.cmd"
 cat "$saida"
