@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/ia/*)",
+      "Bash(python scripts/ia/fluxo.py*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add*)",
+      "Bash(git commit*)"
+    ],
+    "deny": [
+      "Read(./.repoask/**)",
+      "Read(./**/*.npy)",
+      "Read(./tests/fixtures/**)",
+      "Read(./*.egg-info/**)"
+    ]
+  }
+}

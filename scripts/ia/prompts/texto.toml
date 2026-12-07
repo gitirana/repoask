@@ -1,0 +1,11 @@
+description = "README, ADR de decisão já tomada, notas ou outro texto pedido"
+prompt = """
+Escreva o texto pedido para o repositório repoask (RAG para repositórios de código em Python, com citações arquivo:linha).
+
+Pedido: {{args}}
+
+Contexto recente:
+!{git log --oneline -15}
+
+Use o README.md, docs/adr/ e os arquivos citados no pedido como fonte, sem inventar funcionalidades nem números. README e ADRs em inglês; ADR no formato dos existentes em docs/adr/. Responda só com o texto final, pronto para colar. Não edite arquivos.
+"""

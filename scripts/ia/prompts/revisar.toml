@@ -1,0 +1,12 @@
+description = "Revisão somente leitura das mudanças não commitadas"
+prompt = """
+Revise as mudanças ainda não commitadas do repoask seguindo o AGENTS.md.
+
+Estado:
+!{git status --short}
+
+Diff (pode estar cortado):
+!{git diff HEAD | head -c 40000}
+
+Arquivos novos aparecem como ?? no estado; leia-os se precisar. Liste no máximo 15 problemas reais (bug, regressão, caso não tratado, teste ausente, teste que usa rede ou chave, tipo frouxo que o mypy --strict deixaria passar, violação do AGENTS.md) no formato "- arquivo:linha: problema". Não liste estilo nem preferência. Não edite nada. Sem problemas, responda "Sem apontamentos".
+"""
