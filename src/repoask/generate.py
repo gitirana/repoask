@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from repoask.http import post_json
 from repoask.models import Hit
+from repoask.pricing import llm_cost
 
 SYSTEM_PROMPT = """You answer questions about a software repository using only the numbered context blocks provided.
 Rules:
@@ -33,10 +34,13 @@ class LLM(Protocol):
 class ClaudeLLM:
     url = "https://api.anthropic.com/v1/messages"
 
-    def __init__(self, model: str | None = None, api_key: str | None = None) -> None:
+    def __init__(
+        self, model: str | None = None, api_key: str | None = None, effort: str | None = None
+    ) -> None:
         self.model = model or os.environ.get("REPOASK_MODEL", "claude-haiku-5-5")
         self.name = self.model
         self.api_key = api_key or os.environ["ANTHROPIC_API_KEY"]
+        self.effort = effort or os.environ.get("REPOASK_EFFORT", "low")
 
     def complete(self, system: str, prompt: str, max_tokens: int = 800) -> Completion:
         response = post_json(
@@ -46,12 +50,85 @@ class ClaudeLLM:
                 "max_tokens": max_tokens,
                 "system": system,
                 "messages": [{"role": "user", "content": prompt}],
+                "output_config": {"effort": self.effort},
             },
             {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
         )
         text = "".join(block.get("text", "") for block in response["content"] if block["type"] == "text")
         usage = response.get("usage", {})
         return Completion(text, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
+
+
+class GroqLLM:
+    url = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, model: str, api_key: str | None = None) -> None:
+        self.model = model
+        self.name = f"groq:{model}"
+        self.api_key = api_key or os.environ["GROQ_API_KEY"]
+
+    def complete(self, system: str, prompt: str, max_tokens: int = 800) -> Completion:
+        response = post_json(
+            self.url,
+            {
+                "model": self.model,
+                "max_completion_tokens": max_tokens,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            },
+            {"authorization": f"Bearer {self.api_key}"},
+            retries=8,
+        )
+        text = response["choices"][0]["message"].get("content") or ""
+        usage = response.get("usage", {})
+        return Completion(text, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+
+
+class GeminiLLM:
+    base_url = "https://generativelanguage.googleapis.com/v1beta/models"
+
+    def __init__(self, model: str, api_key: str | None = None) -> None:
+        self.model = model
+        self.name = f"gemini:{model}"
+        self.api_key = api_key or os.environ["GEMINI_API_KEY"]
+
+    def complete(self, system: str, prompt: str, max_tokens: int = 800) -> Completion:
+        response = post_json(
+            f"{self.base_url}/{self.model}:generateContent",
+            {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"maxOutputTokens": max_tokens},
+            },
+            {"x-goog-api-key": self.api_key},
+            retries=8,
+        )
+        candidates = response.get("candidates") or [{}]
+        parts = candidates[0].get("content", {}).get("parts", [])
+        text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        usage = response.get("usageMetadata", {})
+        output_tokens = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
+        return Completion(text, usage.get("promptTokenCount", 0), output_tokens)
+
+
+@dataclass
+class MeteredLLM:
+    inner: LLM
+    input_tokens: int = 0
+    output_tokens: int = 0
+    name: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.name = self.inner.name
+
+    def complete(self, system: str, prompt: str, max_tokens: int = 800) -> Completion:
+        completion = self.inner.complete(system, prompt, max_tokens)
+        self.input_tokens += completion.input_tokens
+        self.output_tokens += completion.output_tokens
+        return completion
+
+    @property
+    def cost(self) -> float:
+        return llm_cost(self.name, self.input_tokens, self.output_tokens)
 
 
 class ExtractiveLLM:
@@ -88,4 +165,8 @@ def extract_citations(text: str, hits: list[Hit]) -> list[str]:
 def build_llm(name: str) -> LLM:
     if name == "extractive":
         return ExtractiveLLM()
+    if name.startswith("groq:"):
+        return GroqLLM(model=name.split(":", 1)[1])
+    if name.startswith("gemini:"):
+        return GeminiLLM(model=name.split(":", 1)[1])
     return ClaudeLLM(model=None if name == "claude" else name)

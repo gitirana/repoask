@@ -10,3 +10,7 @@
 {"question": "How is the mean reciprocal rank computed?", "expected_paths": ["src/repoask/evals.py"]}
 {"question": "How are camelCase identifiers split into tokens?", "expected_paths": ["src/repoask/text.py"]}
 {"question": "What is the default size of a code chunk and its overlap?", "expected_paths": ["src/repoask/ingest.py"]}
+{"question": "Which Kubernetes namespace and Helm chart are used to deploy repoask?", "answerable": false}
+{"question": "What is the monthly price of the repoask subscription plan?", "answerable": false}
+{"question": "How does repoask translate its answers into Japanese?", "answerable": false}
+{"question": "Which PostgreSQL table stores the user accounts?", "answerable": false}

@@ -15,6 +15,13 @@ class HTTPError(RuntimeError):
         self.status = status
 
 
+def retry_after(header: str | None, ceiling: float = 90.0) -> float:
+    try:
+        return min(float(header), ceiling) if header else 0.0
+    except ValueError:
+        return 0.0
+
+
 def post_json(
     url: str,
     payload: JSON,
@@ -25,6 +32,7 @@ def post_json(
     data = json.dumps(payload).encode()
     attempt = 0
     while True:
+        wait = 0.0
         request = urllib.request.Request(
             url, data=data, headers={"content-type": "application/json", **headers}, method="POST"
         )
@@ -37,8 +45,9 @@ def post_json(
             retryable = error.code in {429, 500, 502, 503, 529}
             if not retryable or attempt >= retries:
                 raise HTTPError(error.code, body) from error
+            wait = retry_after(error.headers.get("retry-after") if error.headers else None)
         except urllib.error.URLError:
             if attempt >= retries:
                 raise
         attempt += 1
-        time.sleep(min(2**attempt, 20))
+        time.sleep(max(min(2**attempt, 20), wait))

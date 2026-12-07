@@ -12,6 +12,8 @@ from repoask.generate import build_llm
 from repoask.index import Index
 from repoask.ingest import ChunkingConfig, load_repository
 from repoask.pipeline import RAGPipeline
+from repoask.pricing import embedding_cost
+from repoask.report import render_markdown
 from repoask.retrieve import HybridRetriever
 
 
@@ -22,6 +24,9 @@ def command_index(args: argparse.Namespace) -> int:
     index.save(Path(args.out))
     files = len({c.path for c in chunks})
     print(f"indexed {len(chunks)} chunks from {files} files with {embedder.name} -> {args.out}")
+    if embedder.tokens_used:
+        cost = embedding_cost(embedder.model, embedder.tokens_used)
+        print(f"embedding tokens: {embedder.tokens_used} (${cost:.6f})")
     return 0
 
 
@@ -47,7 +52,16 @@ def command_ask(args: argparse.Namespace) -> int:
 def command_eval(args: argparse.Namespace) -> int:
     cases = load_dataset(Path(args.dataset))
     pipeline = load_pipeline(args)
-    report: dict[str, Any] = {"retrieval": {}}
+    report: dict[str, Any] = {
+        "config": {
+            "dataset": args.dataset,
+            "embedder": pipeline.retriever.embedder.model,
+            "llm": pipeline.llm.name,
+            "judge": args.judge or "none",
+            "k": args.k,
+        },
+        "retrieval": {},
+    }
     for mode in ("bm25", "dense", "hybrid"):
         retriever = HybridRetriever(pipeline.retriever.index, pipeline.retriever.embedder, mode=mode)
         report["retrieval"][mode] = evaluate_retrieval(retriever, cases, args.k)
@@ -55,6 +69,8 @@ def command_eval(args: argparse.Namespace) -> int:
         judge = build_llm(args.judge) if args.judge else None
         report["answers"] = evaluate_pipeline(pipeline, cases, judge)
     print(json.dumps(report, indent=2))
+    if args.markdown:
+        Path(args.markdown).write_text(render_markdown(report), encoding="utf-8")
     if args.min_hit is not None:
         hit = report["retrieval"][args.mode][f"hit@{args.k}"]
         if hit < args.min_hit:
@@ -103,6 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--judge", default=None)
     evaluate.add_argument("--retrieval-only", action="store_true")
     evaluate.add_argument("--min-hit", type=float, default=None)
+    evaluate.add_argument("--markdown", default=None, help="write the report as Markdown tables")
     add_query_options(evaluate)
     evaluate.set_defaults(func=command_eval)
 
