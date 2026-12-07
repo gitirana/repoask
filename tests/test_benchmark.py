@@ -115,13 +115,19 @@ def test_render_markdown_has_both_tables():
             "k": 5,
         },
         "retrieval": {"bm25": {"hit@5": 0.5, "recall@5": 0.5, "mrr@5": 0.25}},
-        "answers": {"cited": 1.0, "p50_latency_ms": 812.4, "cost_per_question_usd": 0.000321},
+        "answers": {
+            "cited": 1.0,
+            "p50_latency_ms": 812.4,
+            "cost_per_question_usd": 0.000321,
+            "judge_errors": 2,
+        },
     }
     markdown = render_markdown(report)
     assert "| bm25 | 0.500 | 0.500 | 0.250 |" in markdown
     assert "| cited | 1.000 |" in markdown
     assert "| p50_latency_ms | 812.4 |" in markdown
     assert "| cost_per_question_usd | $0.000321 |" in markdown
+    assert "| judge_errors | 2 |" in markdown
     assert "voyage-code-3" in markdown
 
 
@@ -270,3 +276,18 @@ def test_gemini_llm_handles_empty_candidates(monkeypatch):
 def test_build_llm_creates_gemini_models(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "k")
     assert build_llm("gemini:gemini-2.5-flash").name == "gemini:gemini-2.5-flash"
+
+
+def test_judge_outage_is_counted_instead_of_aborting(pipeline):
+    class Unavailable:
+        name = "gemini:busy"
+
+        def complete(self, system, prompt, max_tokens=800):
+            raise http.HTTPError(503, "high demand")
+
+    summary = evaluate_pipeline(
+        pipeline, [EvalCase("What is the invoice tax rate?", ["src/billing"])], Unavailable()
+    )
+    assert summary["judge_errors"] == 1
+    assert summary["judged"] == 0
+    assert summary["cited"] == 1.0

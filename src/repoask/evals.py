@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from repoask.generate import LLM, MeteredLLM
+from repoask.http import HTTPError
 from repoask.models import Answer, Hit
 from repoask.pipeline import RAGPipeline
 from repoask.pricing import embedding_cost, llm_cost
@@ -130,6 +131,15 @@ class RunLog:
     latencies: list[float] = field(default_factory=list)
     input_tokens: list[int] = field(default_factory=list)
     output_tokens: list[int] = field(default_factory=list)
+    judge_errors: int = 0
+
+
+def safe_judge(judge: LLM, answer: Answer, log: RunLog) -> float | None:
+    try:
+        return judge_faithfulness(judge, answer)
+    except HTTPError:
+        log.judge_errors += 1
+        return None
 
 
 def run_cases(pipeline: RAGPipeline, cases: list[EvalCase], judge: LLM | None) -> RunLog:
@@ -144,7 +154,7 @@ def run_cases(pipeline: RAGPipeline, cases: list[EvalCase], judge: LLM | None) -
             log.abstentions.append(scores["abstention"])
             continue
         log.answered.append(scores)
-        score = judge_faithfulness(judge, answer) if judge else None
+        score = safe_judge(judge, answer, log) if judge else None
         if score is not None:
             log.faithfulness.append(score)
     return log
@@ -180,5 +190,7 @@ def evaluate_pipeline(
     summary["correct_abstention"] = mean(log.abstentions)
     if judge:
         summary["faithfulness"] = mean(log.faithfulness)
+        summary["judged"] = len(log.faithfulness)
+        summary["judge_errors"] = log.judge_errors
     summary.update(operations(log, pipeline.llm.name, query_cost, metered.cost if metered else 0.0))
     return summary

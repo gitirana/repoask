@@ -4,6 +4,8 @@ from typing import Any
 
 
 def format_value(name: str, value: float) -> str:
+    if isinstance(value, int):
+        return str(value)
     if name.endswith("_usd"):
         return f"${value:.6f}"
     if name.endswith("_ms") or name.startswith("avg_"):
