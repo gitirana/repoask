@@ -26,7 +26,7 @@ def post_json(
     url: str,
     payload: JSON,
     headers: dict[str, str],
-    timeout: float = 60.0,
+    timeout: float = 120.0,
     retries: int = 3,
 ) -> JSON:
     data = json.dumps(payload).encode()
@@ -46,7 +46,7 @@ def post_json(
             if not retryable or attempt >= retries:
                 raise HTTPError(error.code, body) from error
             wait = retry_after(error.headers.get("retry-after") if error.headers else None)
-        except urllib.error.URLError:
+        except (urllib.error.URLError, TimeoutError):
             if attempt >= retries:
                 raise
         attempt += 1

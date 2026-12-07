@@ -291,3 +291,25 @@ def test_judge_outage_is_counted_instead_of_aborting(pipeline):
     assert summary["judge_errors"] == 1
     assert summary["judged"] == 0
     assert summary["cited"] == 1.0
+
+
+def test_post_json_retries_on_read_timeout(monkeypatch):
+    calls = []
+
+    class Context(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        calls.append(timeout)
+        if len(calls) == 1:
+            raise TimeoutError("The read operation timed out")
+        return Context(json.dumps({"ok": True}).encode())
+
+    monkeypatch.setattr(http.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(http.time, "sleep", lambda _: None)
+    assert http.post_json("https://x", {}, {}) == {"ok": True}
+    assert calls == [120.0, 120.0]
