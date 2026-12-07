@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from repoask.cache import CachedLLM
 from repoask.embeddings import build_embedder
 from repoask.evals import evaluate_pipeline, evaluate_retrieval, load_dataset
-from repoask.generate import build_llm
+from repoask.generate import LLM, build_llm
 from repoask.index import Index
 from repoask.ingest import ChunkingConfig, load_repository
 from repoask.pipeline import RAGPipeline
@@ -49,6 +50,10 @@ def command_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def with_cache(llm: LLM, cache: str | None) -> LLM:
+    return CachedLLM(llm, Path(cache)) if cache else llm
+
+
 def command_eval(args: argparse.Namespace) -> int:
     cases = load_dataset(Path(args.dataset))
     pipeline = load_pipeline(args)
@@ -66,7 +71,8 @@ def command_eval(args: argparse.Namespace) -> int:
         retriever = HybridRetriever(pipeline.retriever.index, pipeline.retriever.embedder, mode=mode)
         report["retrieval"][mode] = evaluate_retrieval(retriever, cases, args.k)
     if not args.retrieval_only:
-        judge = build_llm(args.judge) if args.judge else None
+        pipeline.llm = with_cache(pipeline.llm, args.cache)
+        judge = with_cache(build_llm(args.judge), args.cache) if args.judge else None
         report["answers"] = evaluate_pipeline(pipeline, cases, judge)
     print(json.dumps(report, indent=2))
     if args.markdown:
@@ -120,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--retrieval-only", action="store_true")
     evaluate.add_argument("--min-hit", type=float, default=None)
     evaluate.add_argument("--markdown", default=None, help="write the report as Markdown tables")
+    evaluate.add_argument("--cache", default=None, help="JSONL file that stores completions across runs")
     add_query_options(evaluate)
     evaluate.set_defaults(func=command_eval)
 

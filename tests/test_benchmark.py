@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from repoask import embeddings, generate, http
+from repoask.cache import CachedLLM
 from repoask.cli import main
 from repoask.embeddings import VoyageEmbedder
 from repoask.evals import EvalCase, evaluate_pipeline, latency_percentile
@@ -313,3 +314,68 @@ def test_post_json_retries_on_read_timeout(monkeypatch):
     monkeypatch.setattr(http.time, "sleep", lambda _: None)
     assert http.post_json("https://x", {}, {}) == {"ok": True}
     assert calls == [120.0, 120.0]
+
+
+class Counting:
+    name = "gemini:test"
+
+    def __init__(self):
+        self.calls = 0
+
+    def complete(self, system, prompt, max_tokens=800):
+        self.calls += 1
+        return Completion(f"answer {self.calls} [1]", 10, 2)
+
+
+def test_cached_llm_reuses_completions_across_instances(tmp_path):
+    path = tmp_path / "cache" / "completions.jsonl"
+    inner = Counting()
+    first = CachedLLM(inner, path).complete("s", "p")
+    again = CachedLLM(inner, path)
+    second = again.complete("s", "p")
+    other = again.complete("s", "other")
+    assert inner.calls == 2
+    assert second.text == first.text == "answer 1 [1]"
+    assert second.elapsed_ms is not None
+    assert other.text == "answer 2 [1]"
+    assert again.hits == 1
+
+
+def test_pipeline_latency_uses_cached_generation_time(pipeline, tmp_path):
+    class Slow:
+        name = "slow"
+
+        def complete(self, system, prompt, max_tokens=800):
+            return Completion("x [1]", 1, 1, elapsed_ms=1500.0)
+
+    pipeline.llm = Slow()
+    assert pipeline.ask("What is the invoice tax rate?").usage.latency_ms >= 1500.0
+
+
+def test_daily_quota_is_not_retried(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request)
+        body = b"Generate content requests per day limit exceeded on Free Tier."
+        raise urllib.error.HTTPError(request.full_url, 429, "quota", {}, io.BytesIO(body))
+
+    monkeypatch.setattr(http.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(http.HTTPError):
+        http.post_json("https://x", {}, {})
+    assert len(calls) == 1
+
+
+def test_cli_eval_cache_flag(tmp_path, sample_repo, capsys):
+    dataset = tmp_path / "cases.jsonl"
+    dataset.write_text(
+        json.dumps({"question": "What is the invoice tax rate?", "expected_paths": ["src/billing"]})
+    )
+    index = tmp_path / "index"
+    main(["index", str(sample_repo), "--out", str(index)])
+    cache = tmp_path / "completions.jsonl"
+    args = ["eval", str(dataset), "--index", str(index), "--llm", "extractive", "--cache", str(cache)]
+    assert main(args) == 0
+    assert len(cache.read_text().splitlines()) == 1
+    assert main(args) == 0
+    assert len(cache.read_text().splitlines()) == 1

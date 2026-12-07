@@ -23,6 +23,7 @@ class Completion:
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
+    elapsed_ms: float | None = None
 
 
 class LLM(Protocol):

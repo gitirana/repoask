@@ -15,6 +15,11 @@ class HTTPError(RuntimeError):
         self.status = status
 
 
+def daily_quota_exhausted(body: str) -> bool:
+    lowered = body.lower()
+    return "per day" in lowered or "perday" in lowered
+
+
 def retry_after(header: str | None, ceiling: float = 90.0) -> float:
     try:
         return min(float(header), ceiling) if header else 0.0
@@ -42,7 +47,7 @@ def post_json(
                 return result
         except urllib.error.HTTPError as error:
             body = error.read().decode(errors="replace")
-            retryable = error.code in {429, 500, 502, 503, 529}
+            retryable = error.code in {429, 500, 502, 503, 529} and not daily_quota_exhausted(body)
             if not retryable or attempt >= retries:
                 raise HTTPError(error.code, body) from error
             wait = retry_after(error.headers.get("retry-after") if error.headers else None)
