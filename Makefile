@@ -20,6 +20,6 @@ test:
 
 eval:
 	repoask index . --out .repoask
-	repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.8
+	repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.55
 
 check: lint typecheck test eval

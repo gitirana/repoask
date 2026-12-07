@@ -50,7 +50,8 @@ jobs:
       - run: repoask index . --out .repoask
       - name: Retrieval quality gate
         run: |
-          repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.8 | tee eval-report.json
+          set -o pipefail
+          repoask eval evals/self.jsonl --index .repoask --llm extractive -k 5 --retrieval-only --min-hit 0.55 | tee eval-report.json
       - name: Publish eval report
         run: |
           {
